@@ -1,6 +1,6 @@
 # Ecosystem Pitfalls Reference
 
-**Load when**: Reviewing stack-specific code where non-obvious platform, runtime, or framework semantics frequently cause subtle bugs. Read only the section(s) matching the code under review.
+Non-obvious platform, runtime, and framework traps grouped by engineering domain.
 
 ---
 

@@ -1,7 +1,5 @@
 # Simplicity & Maintainability Reference
 
-**Load when**: Reviewing new modules/abstractions, refactors, public API designs, complex conditionals, multi-file changes, or full-module audits.
-
 Good code is **obvious to read, easy to change, and easy to delete**. Fight accidental complexity—including premature abstractions that look "clean" on paper while making control flow harder to trace.
 
 ---

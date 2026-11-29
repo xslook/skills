@@ -47,16 +47,16 @@ Never judge diff hunks in isolation:
 
 ### Step 3: Risk Triage & Progressive Reference Loading
 
-Load **only** the reference guides relevant to what the code actually touches (load all of them for a comprehensive security/architecture audit):
+Decide **before** opening any file in `references/`. Match the code signals observed in Steps 1–2 against the table below, load **only** the matching reference files, and skip the rest. (Load all references only for a comprehensive full-module or security/architecture audit.)
 
-| Code Signals / Change Characteristics | Reference to Load |
-| :--- | :--- |
-| Core logic, state transitions, error paths, retries, async/concurrency, resource lifecycles, API/schema evolution | [correctness-and-robustness.md](./references/correctness-and-robustness.md) |
-| External/user input, authn/authz, multi-tenancy, SQL/shell/HTML sinks, crypto, secrets, network calls, deps, IAM/configs | [security.md](./references/security.md) |
-| New abstractions/modules, refactors, public APIs, complex conditionals, multi-file changes, module audits | [simplicity-and-maintainability.md](./references/simplicity-and-maintainability.md) |
-| Loops over dynamic data, DB queries/indexes/migrations, RPC/I/O, caching, streaming/memory, hot paths, UI rendering | [performance-and-scalability.md](./references/performance-and-scalability.md) |
-| Behavior changes, bug fixes, new or altered tests, logging/metrics/errors, rollouts/feature flags | [testing-and-observability.md](./references/testing-and-observability.md) |
-| Stack-specific code (Backend/APIs/DBs, Frontend/Web/Mobile UI, Systems/Concurrency, Infra/CI) | [ecosystem-pitfalls.md](./references/ecosystem-pitfalls.md) |
+| Reference | Load when | Skip when |
+| :--- | :--- | :--- |
+| [correctness-and-robustness.md](./references/correctness-and-robustness.md) | Core business logic, state mutations/transitions, data transformations, error paths, retries, async/concurrency, resource lifecycles, or API/schema evolution | Docs, comments, copy-only, or formatting-only edits |
+| [security.md](./references/security.md) | Authn/authz, multi-tenant data access, external/user input, SQL/NoSQL/shell/HTML/template sinks, file handling/paths, outbound network requests, crypto, secrets, dependencies, or infrastructure/IAM configs | Pure internal logic with no trust boundary, secrets, or sensitive sinks |
+| [simplicity-and-maintainability.md](./references/simplicity-and-maintainability.md) | New modules/abstractions, refactors, public API design, complex conditionals/control flow, multi-file changes, or full-module audits | Small, localized bug fixes or trivial config tweaks |
+| [performance-and-scalability.md](./references/performance-and-scalability.md) | Loops over dynamic/unbounded data, DB queries/indexes/migrations, network/RPC I/O, caching, file/stream processing, memory-heavy logic, hot request paths, or client UI rendering | Cold paths, static config, or tiny bounded collections |
+| [testing-and-observability.md](./references/testing-and-observability.md) | Behavior changes, bug fixes, new or modified test suites, logging/metrics/error instrumentation, or production rollout/migration/feature-flag changes | Pure non-behavioral cleanup with no test, logging, or rollout impact |
+| [ecosystem-pitfalls.md](./references/ecosystem-pitfalls.md) | Stack-specific code with non-obvious platform, runtime, or framework semantics — read only the matching section(s): Backend/APIs/DBs (§1), Frontend/Web/Mobile UI (§2), Systems/Concurrency/Runtime (§3), Infra/Config/CI (§4) | Pure domain/algorithmic code with no DB, UI, framework, runtime-concurrency, or CI/infra interaction |
 
 ### Step 4: Analyze & Classify Findings
 
@@ -90,8 +90,8 @@ Before emitting the final review, verify every item:
 ### Step 6: Render the Report
 
 Load [review-report-template.md](./resources/review-report-template.md) and choose the matching format:
-- **PR / Diff Review**: Standard template for multi-hunk or non-trivial changes.
-- **File / Module / Architecture Audit**: Audit template with health summary, prioritized table, and remediation sequence.
-- **Compact Review**: Lightweight format for trivial, low-risk diffs (< ~30 LOC).
+- **Variant A (PR / Diff Review)**: Standard template for multi-hunk or non-trivial changes.
+- **Variant B (File / Module / Architecture Audit)**: Audit template with health summary, prioritized table, and remediation sequence.
+- **Variant C (Compact Review)**: Lightweight format for trivial, low-risk diffs (< ~30 LOC).
 
 Always include a **Verification Scope** note stating clearly what was inspected statically and what was *not* executed (e.g., tests, type-checkers, or runtime verification not run). Close with a brief offer to apply selected fixes or explore any finding further if the user wishes.

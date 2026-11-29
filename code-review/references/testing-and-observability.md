@@ -1,7 +1,5 @@
 # Testing & Observability Reference
 
-**Load when**: Reviewing behavior changes, bug fixes, new or modified test suites, logging/metrics/error instrumentation, or production rollout/migration changes.
-
 Good tests **prove behavior under both expected and failure conditions** without coupling to internals; good observability ensures **on-call engineers can diagnose failures in minutes without exposing secrets**.
 
 ---

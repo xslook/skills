@@ -1,7 +1,5 @@
 # Correctness & Robustness Reference
 
-**Load when**: Reviewing core business logic, state mutations, error paths, retries, async/concurrency, resource lifecycles, data transformations, or API/schema evolution.
-
 Focus on **how the code fails under realistic edge cases, partial failures, concurrency, and evolving production data**—not just the happy path.
 
 ---

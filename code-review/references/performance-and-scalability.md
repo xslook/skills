@@ -1,7 +1,5 @@
 # Performance & Scalability Reference
 
-**Load when**: Reviewing loops over dynamic/unbounded data, database queries/indexes/migrations, network/RPC calls, caching, file/stream processing, memory-heavy logic, hot request paths, or client UI rendering.
-
 Focus on **order-of-magnitude bottlenecks, unbounded growth, I/O amplification, and contention**—never waste review noise on premature micro-optimizations on cold paths.
 
 ---

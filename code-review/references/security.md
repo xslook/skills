@@ -1,7 +1,5 @@
 # Security Reference
 
-**Load when**: Reviewing authentication, authorization, multi-tenant data access, external/user input handling, database/shell/HTML/template sinks, network requests, cryptography, secrets, file handling, dependencies, or infrastructure/IAM configs.
-
 Think in **trust boundaries**: trace every piece of attacker-controlled data (HTTP params, headers, cookies, request bodies, filenames, webhook payloads, URLs, DB records written by other users, environment/CI metadata) from **source** to **sensitive sink**.
 
 ---
