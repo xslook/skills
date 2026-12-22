@@ -1,97 +1,50 @@
 ---
 name: code-review
-description: Conduct thorough, high-signal code reviews for pull requests, git diffs, staged changes, individual files, or full modules. Covers correctness, robustness, security, simplicity, maintainability, performance, testing, observability, and ecosystem-specific pitfalls. Use whenever the user asks to review code, audit a module or PR, check changes before merging, or evaluate code quality and security.
+description: High-signal code reviews for PRs, diffs, staged changes, files, or modules covering correctness, security, simplicity, performance, testing, and ecosystem pitfalls. Use when reviewing code or auditing changes before merge.
 ---
 
 # Code Review
 
-Deliver concise, evidence-backed, high-signal code reviews that catch real defects, security vulnerabilities, reliability hazards, and unnecessary complexity—without burying the author in style trivia or speculative advice.
+Catch real defects, security hazards, reliability bugs, and unnecessary complexity without burying the author in style trivia or speculative advice.
 
-## Core Principles & Guardrails
+## Principles
 
-1. **Read-Only First**: Never edit source files, stage/commit changes, or run mutating commands during a review. Deliver the structured report first; apply fixes only if the user explicitly asks afterward (or explicitly requested auto-fixing upfront).
-2. **Evidence Over Speculation**: Ground every finding in exact file paths, line numbers (or symbols), and code actually read. Trace the concrete failure mechanism or maintenance cost. If a concern depends on unseen callers, runtime configuration, or product intent, file it under **Open Questions** instead of asserting a bug.
-3. **High Signal, Low Noise**: Do not duplicate automated formatters or linters unless a violation causes a real bug. Do not suggest speculative abstractions, extra layers, or premature micro-optimizations.
-4. **Proportional Depth**: Match review depth and report length to change size and risk. Use the compact layout for tiny, low-risk diffs (< ~30 LOC) and the full template for substantive PRs or module audits.
-5. **Direct, Constructive Tone**: Critique the code, never the author. Explain *why* an issue matters and *how* to fix it cleanly. Briefly highlight genuinely strong engineering choices.
-
----
+- **Read-only first**: Don't edit files, stage/commit, or run mutating commands during a review. Apply fixes only if asked.
+- **Evidence over speculation**: Back every finding with exact file paths, lines/symbols, and the concrete failure mechanism. Put concerns depending on unseen context under **Open Questions**.
+- **High signal, low noise**: Skip formatter/linter trivia (unless it causes a bug) and speculative abstractions. Critique code, not the author; note genuinely strong choices briefly.
+- **Proportional depth**: Match depth and length to diff size and risk.
 
 ## Workflow
 
-### Step 1: Detect Mode & Gather Scope
+### 1. Gather Scope & Context
+- **Incremental review (PR / diff / branch / staged)**: Run read-only git commands (`git status --short`, `git diff --stat`, targeted `git diff`, `git log -n 5 --oneline`). Focus on changed code; tag incidental issues `[Pre-existing]` only when relevant or critical.
+- **Module / file audit**: Map entrypoints, public contracts, data flow, state ownership, external I/O, config, and tests before reading line-by-line.
+- Never judge diff hunks in isolation: read enclosing functions, callers/callees, shared contracts (types, schemas, migrations), tests, and note trust boundaries, state mutations, and external I/O.
 
-Identify whether the request is an **Incremental Change Review** or a **Module / File Audit**.
-
-#### Mode A — PR, Diff, Branch, or Staged Review
-Use when reviewing uncommitted changes, a commit range, a PR, or a pasted diff.
-- Gather read-only git context when inside a repository:
-  - `git status --short`
-  - `git diff --stat` (or `git diff <base>...HEAD --stat` / `git diff --cached --stat`)
-  - `git diff` (targeted to the relevant scope)
-  - `git log -n 5 --oneline` (to understand intent and commit history)
-- Focus findings on code **introduced or modified** by the change. Only flag pre-existing issues when the change worsens them, relies on them unsafely, or sits directly beside a critical security/correctness hazard—and tag those findings `[Pre-existing]`.
-
-#### Mode B — File, Module, or Architecture Audit
-Use when asked to review specific files, a directory, a service, or an entire codebase.
-- Map the module before reading line-by-line: public entrypoints, exported contracts/APIs, data flow, state ownership, external I/O boundaries, configuration, and existing test coverage.
-- Prioritize architectural, security, correctness, and high-leverage maintainability issues over isolated local polish.
-
-### Step 2: Expand Context (Prevent Diff Tunnel Vision)
-
-Never judge diff hunks in isolation:
-- Read enclosing functions, classes, and surrounding control flow.
-- Check immediate callers, callees, and shared contracts (types, interfaces, DB schemas, migrations, API specs, configs).
-- Inspect corresponding unit/integration tests to verify expected invariants and identify missing coverage.
-- Explicitly note **trust boundaries** (where untrusted input enters), **state mutations**, and **external I/O** (DB, network, filesystem, queues).
-
-### Step 3: Risk Triage & Progressive Reference Loading
-
-Decide **before** opening any file in `references/`. Match the code signals observed in Steps 1–2 against the table below, load **only** the matching reference files, and skip the rest. (Load all references only for a comprehensive full-module or security/architecture audit.)
+### 2. Load Matching References Only
+Decide from the signals above and skip non-matching files (load all only for a full-module/security audit):
 
 | Reference | Load when | Skip when |
 | :--- | :--- | :--- |
-| [correctness-and-robustness.md](./references/correctness-and-robustness.md) | Core business logic, state mutations/transitions, data transformations, error paths, retries, async/concurrency, resource lifecycles, or API/schema evolution | Docs, comments, copy-only, or formatting-only edits |
-| [security.md](./references/security.md) | Authn/authz, multi-tenant data access, external/user input, SQL/NoSQL/shell/HTML/template sinks, file handling/paths, outbound network requests, crypto, secrets, dependencies, or infrastructure/IAM configs | Pure internal logic with no trust boundary, secrets, or sensitive sinks |
-| [simplicity-and-maintainability.md](./references/simplicity-and-maintainability.md) | New modules/abstractions, refactors, public API design, complex conditionals/control flow, multi-file changes, or full-module audits | Small, localized bug fixes or trivial config tweaks |
-| [performance-and-scalability.md](./references/performance-and-scalability.md) | Loops over dynamic/unbounded data, DB queries/indexes/migrations, network/RPC I/O, caching, file/stream processing, memory-heavy logic, hot request paths, or client UI rendering | Cold paths, static config, or tiny bounded collections |
-| [testing-and-observability.md](./references/testing-and-observability.md) | Behavior changes, bug fixes, new or modified test suites, logging/metrics/error instrumentation, or production rollout/migration/feature-flag changes | Pure non-behavioral cleanup with no test, logging, or rollout impact |
-| [ecosystem-pitfalls.md](./references/ecosystem-pitfalls.md) | Stack-specific code with non-obvious platform, runtime, or framework semantics — read only the matching section(s): Backend/APIs/DBs (§1), Frontend/Web/Mobile UI (§2), Systems/Concurrency/Runtime (§3), Infra/Config/CI (§4) | Pure domain/algorithmic code with no DB, UI, framework, runtime-concurrency, or CI/infra interaction |
+| [correctness-and-robustness.md](./references/correctness-and-robustness.md) | Business logic, state changes, error paths, retries, concurrency, resource lifecycles, API/schema changes | Docs, copy, or formatting only |
+| [security.md](./references/security.md) | Authn/authz, multi-tenant data, untrusted input, query/shell/HTML sinks, paths, outbound requests, crypto, secrets, deps, IAM | Pure internal logic, no trust boundary/sinks |
+| [simplicity-and-maintainability.md](./references/simplicity-and-maintainability.md) | New abstractions, refactors, public APIs, complex control flow, multi-file changes, module audits | Tiny localized fixes or config tweaks |
+| [performance-and-scalability.md](./references/performance-and-scalability.md) | Unbounded loops, DB queries/indexes, RPC/network I/O, caching, streams, memory-heavy/hot paths, UI rendering | Cold paths, static config, tiny bounded sets |
+| [testing-and-observability.md](./references/testing-and-observability.md) | Behavior changes, bug fixes, test suites, logging/metrics, rollouts/migrations/flags | Non-behavioral cleanup |
+| [ecosystem-pitfalls.md](./references/ecosystem-pitfalls.md) | Non-obvious stack semantics—read only matching section: Backend/DB (§1), Frontend/UI (§2), Systems/Concurrency (§3), Infra/CI (§4) | Pure domain/algorithmic code |
 
-### Step 4: Analyze & Classify Findings
+### 3. Severity & Verdict
+Tag each finding with a severity and pillar (`Correctness`, `Robustness`, `Security`, `Simplicity`, `Maintainability`, `Performance`, `Testing`, `Observability`, `Compatibility`):
 
-Assign every finding a single severity and pillar tag (`Correctness`, `Robustness`, `Security`, `Simplicity`, `Maintainability`, `Performance`, `Testing`, `Observability`, `Compatibility`):
+- **Blocker**: Exploitable vulnerability, data loss/corruption, crash/race/deadlock, broken requirement, unsafe breaking migration.
+- **Major**: Realistic edge-case bug, swallowed/broken error handling, serious bottleneck (e.g. unbounded N+1), major structural flaw, missing tests on high-risk logic.
+- **Minor**: Clarity/simplicity improvement, awkward API, minor edge-case/test/observability gap.
+- **Nit**: Optional polish (keep to a few high-value items).
+- **Question**: Ambiguous intent or unverified dependency outside visible code.
 
-| Severity | Meaning | Examples |
-| :--- | :--- | :--- |
-| **Blocker** | Must fix before merge / release. | Exploitable security vulnerability, data loss/corruption, crash/deadlock/race condition, broken core requirement, unsafe breaking migration or contract. |
-| **Major** | Should fix; high risk or severe cost. | Realistic edge-case bug, swallowed or broken error handling, serious bottleneck (e.g., unbounded N+1 query), major structural flaw, missing tests on high-risk logic. |
-| **Minor** | Recommended improvement; low-to-moderate risk. | Clarity or simplicity improvement, awkward API ergonomics, minor edge-case/test/observability gap. |
-| **Nit** | Optional polish; never blocks merge. | Small naming tweak or local cleanup. Cap to a few high-value items; drop trivial style preferences. |
-| **Question** | Needs author clarification or external verification. | Ambiguous intent, undocumented invariant, or potential defect that depends on context outside visible code. |
+Verdicts: **`Request Changes`** (any Blocker or unresolved Major), **`Approve with Minor Comments`** (only Minor/Nit/non-blocking Question), **`Approve`** (clean or optional Nits), **`Needs Discussion`** (unclear direction or blocking Questions).
 
-#### Verdict Rules
-Derive the overall verdict strictly from your findings:
-- **`Request Changes`**: Any `Blocker` finding, or one or more unresolved `Major` findings.
-- **`Approve with Minor Comments`**: Zero `Blocker` and zero `Major` findings; only `Minor`, `Nit`, or non-blocking `Question` items.
-- **`Approve`**: No actionable issues found (or only optional `Nit`s).
-- **`Needs Discussion`**: Fundamental architectural direction is unclear or blocking `Question`s must be resolved before judging correctness.
+### 4. Sanity Check & Render
+Confirm cited paths/lines were directly inspected, upstream checks don't already prevent each claimed bug, every Blocker/Major includes concrete impact and a fix, and no repo files were modified.
 
-### Step 5: Pre-Output Verification Gate
-
-Before emitting the final review, verify every item:
-1. **Location accuracy**: Every cited file path, symbol, and line range was directly inspected in this session.
-2. **False-positive check**: For every claimed bug or vulnerability, verify that upstream middleware, callers, types, schemas, or DB constraints do not already enforce the check or handle the error.
-3. **Actionability**: Every `Blocker` and `Major` finding clearly explains *concrete impact* and provides a *specific fix* (with a minimal snippet when clarifying).
-4. **Noise audit**: Remove speculative "just in case" comments, formatter/linter trivia, and unnecessary abstraction suggestions.
-5. **Verdict consistency**: Confirm the verdict strictly matches the severity table above.
-6. **Read-only check**: Confirm no repository files were modified.
-
-### Step 6: Render the Report
-
-Load [review-report-template.md](./resources/review-report-template.md) and choose the matching format:
-- **Variant A (PR / Diff Review)**: Standard template for multi-hunk or non-trivial changes.
-- **Variant B (File / Module / Architecture Audit)**: Audit template with health summary, prioritized table, and remediation sequence.
-- **Variant C (Compact Review)**: Lightweight format for trivial, low-risk diffs (< ~30 LOC).
-
-Always include a **Verification Scope** note stating clearly what was inspected statically and what was *not* executed (e.g., tests, type-checkers, or runtime verification not run). Close with a brief offer to apply selected fixes or explore any finding further if the user wishes.
+Format using [review-report-template.md](./resources/review-report-template.md): Variant A (PR/Diff), Variant B (Module Audit), or Variant C (Compact, < ~30 LOC). Include a **Verification Scope** note stating what was *not* executed (tests, typecheck, runtime). Offer to apply selected fixes.

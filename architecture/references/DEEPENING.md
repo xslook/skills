@@ -1,6 +1,45 @@
-# Deepening
+# Deep Module Design & Deepening
 
-How to deepen a cluster of shallow modules safely, given its dependencies. Assumes the vocabulary in [SKILL.md](SKILL.md): **module**, **interface**, **seam**, **adapter**.
+Design code with **substantial behavior behind a small interface**, placed at a clean seam.
+
+## Vocabulary
+- **Module**: Anything with an interface and implementation (function, class, package, or subsystem).
+- **Interface**: Everything a caller must know to use the module correctly (types, invariants, ordering, errors, performance).
+- **Implementation**: Internal code hidden behind the interface.
+- **Depth**: Leverage at the interface—deep when broad capability sits behind a small interface; shallow when the interface rivals the implementation.
+- **Seam**: Public boundary where behavior can be observed or altered without editing internals.
+- **Port / Adapter**: Interface declared at a seam (port) and concrete object satisfying it (adapter).
+- **Leverage**: Capability gained per unit of interface learned.
+- **Locality**: Bugs, verification, and changes concentrate in one place instead of across callers.
+- **Leak**: Knowledge callers must hold that belongs behind a seam (ordering rules, internal types, retry or pricing logic).
+
+## Core Principles
+- **Deletion Test**: Imagine inlining the module into callers. If complexity vanishes, it was a pass-through; if it reappears across *N* callers, it earns its keep.
+- **Interface is the Test Surface**: Callers and tests cross the same seam. Mocking internal collaborators or reaching past the interface signals a flawed shape.
+- **Pull Complexity Down**: Absorb complexity inside the module so callers stay simple; sensible defaults beat required configuration.
+- **Define Errors Out of Existence**: Prefer idempotent operations, total functions, and normalized inputs over sprawling exception lists.
+
+## Shallowness Signals
+- Interface surface (params, methods, flags, errors) comparable to implementation size.
+- Pass-through methods forwarding the same signature.
+- Temporal coupling (callers must invoke multiple methods in order for one outcome).
+- Repeated conditionals or transforms across callers.
+- Helpers extracted only for unit testing while bugs live in caller choreography.
+- Understanding one concept requires opening many tiny files.
+
+## When NOT to Deepen
+- Rarely changed, stable code with no bugs (churn makes depth pay off).
+- Crosses an ownership/deployment boundary the team won't change (record in an ADR instead).
+- Merging would couple independent concepts that change for different reasons.
+- Purely aesthetic, with no nameable locality or leverage gain.
+
+## Module Design Workflow
+1. List callers and what each must currently know (the *real* interface).
+2. Classify dependencies below.
+3. Sketch the target interface (entry points, invariants, errors, what moves behind the seam).
+4. Run the Deletion Test on each module in the cluster.
+5. Define the test strategy at the new interface and which old tests get deleted.
+6. Present a Before/After diagram and wait for approval before refactoring.
 
 ## Dependency categories
 
@@ -57,6 +96,6 @@ Deepen incrementally so that every step leaves the build green:
 2. **Move callers**: Migrate callers to the new interface one at a time. Each migration should be a small, reviewable diff.
 3. **Absorb**: Move the shallow modules' logic behind the seam (make it private, inline it, or merge files).
 4. **Delete**: Remove the old shallow modules and their tests once nothing references them, after confirming the new interface tests cover what they asserted.
-5. **Record**: If the new seam placement would surprise a future reader, draft an ADR (see [ADR-FORMAT.md](references/ADR-FORMAT.md)).
+5. **Record**: If the new seam placement would surprise a future reader, draft an ADR (see [ADR-FORMAT.md](ADR-FORMAT.md)).
 
 Propose this sequence to the user with concrete file paths for each step. Don't execute it without their approval.

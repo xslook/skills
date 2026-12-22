@@ -1,6 +1,6 @@
 # Production-grade golangci-lint configuration (golangci-lint v2.x schema).
 # Validate after editing: golangci-lint config verify
-# Each linter group below maps to a go-spec golden rule so violations are caught mechanically.
+# Each linter group below maps to a go-spec core standard so violations are caught mechanically.
 version: "2"
 
 run:
@@ -19,11 +19,11 @@ linters:
     - unused
     - nilerr
 
-    # --- Rule 2: Explicit error handling & wrapping (%w, errors.Is/As, no text matching) ---
+    # --- Explicit error handling & wrapping (%w, errors.Is/As, no text matching) ---
     - errorlint
     - errname
 
-    # --- Rule 3: Context propagation (ctx first, never stored in structs) ---
+    # --- Context propagation (ctx first, never stored in structs) ---
     - containedctx
     - noctx
     - fatcontext

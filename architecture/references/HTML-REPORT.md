@@ -4,7 +4,7 @@ The architectural review is rendered as a single self-contained HTML file in the
 
 ## Scaffold
 
-Start from [assets/report-template.html](assets/report-template.html). Copy it to the report path, fill the `{{placeholders}}`, and repeat the `<article>` block once per candidate. The template already includes the Tailwind/Mermaid imports, the custom style layer, and the section order: header → summary → candidates → top recommendation. The sections below define what goes in each one.
+Start from [../assets/report-template.html](../assets/report-template.html) (loads Tailwind and Mermaid from public CDNs, so viewing requires network access). Copy it to the report path, fill the `{{placeholders}}`, and repeat the `<article>` block once per candidate. The template already includes the Tailwind/Mermaid imports, the custom style layer, and the section order: header → summary → candidates → top recommendation. The sections below define what goes in each one.
 
 ## Header
 

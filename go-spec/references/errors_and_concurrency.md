@@ -1,87 +1,67 @@
-# Error Handling & Concurrency Safety Specification
+# Error Handling & Concurrency Safety
 
----
+## 1. Error Handling
 
-## 1. Modern Error Handling Specification
-
-### 1.1 Error Wrapping (`%w`)
-- When returning errors up intermediate layers, **wrap with `%w`** to preserve root causes for `errors.Is` / `errors.As`.
-- Format standard: `fmt.Errorf("<action> <context_identifier>: %w", ..., err)`. Use lowercase, no trailing punctuation, no "failed to" prefix (the chain already implies failure).
-- Don't repeat context the caller already adds (e.g. don't prefix with the function's own package name at every level).
-- **Deliberate `%v` exception**: At a public API or system boundary where callers must *not* depend on internal errors (e.g. hiding a driver error behind your package's contract), translate to your own sentinel/type, or format with `%v` intentionally and document why.
+### 1.1 Wrapping (`%w`)
+- Wrap errors across intermediate layers with `fmt.Errorf("<action> <id>: %w", ..., err)` — lowercase, no trailing punctuation, no `"failed to"` prefix, and don't repeat context the caller already adds.
+- **Deliberate `%v` exception**: At a public API or system boundary where callers must *not* couple to internal driver/dependency errors, translate to your own sentinel/type or format with `%v` intentionally and document why.
 
 ```go
-// ✅ Good: States operation intent, subject identifier, and wraps the error
+// Good: preserves chain for errors.Is / errors.As
 if _, err := r.db.ExecContext(ctx, query, orderID); err != nil {
-    return fmt.Errorf("update order status %s: %w", orderID, err)
-}
-
-// ❌ Bad: %v erases the chain, so errors.Is(err, sql.ErrNoRows) no longer works upstream
-if err != nil {
-    return fmt.Errorf("db error: %v", err)
+	return fmt.Errorf("update order status %s: %w", orderID, err)
 }
 ```
 
 ### 1.2 Error Matching: `errors.Is`, `errors.As`, `errors.AsType`
-- **Never** use `err == ErrNotFound` for sentinel comparison (fails once the error is wrapped).
-- **Never** use `strings.Contains(err.Error(), "not found")` to inspect error categories.
-- Name sentinels `ErrXxx` and error types `XxxError` (enforced by the `errname` linter).
+- Never compare sentinels with `==` (breaks once wrapped) or inspect `err.Error()` strings.
+- Name sentinels `ErrXxx` and error types `XxxError` (`errname` linter).
 
 ```go
-// 1. Sentinel error inspection
 var ErrNotFound = errors.New("resource not found")
+if errors.Is(err, ErrNotFound) { /* 404 */ }
 
-if errors.Is(err, ErrNotFound) {
-    // 404 branch
-}
-
-// 2. Custom error type extraction
-type ValidationError struct {
-    Field string
-    Rule  string
-}
-
+type ValidationError struct{ Field, Rule string }
 func (e *ValidationError) Error() string {
-    return fmt.Sprintf("field %s failed rule %s", e.Field, e.Rule)
+	return fmt.Sprintf("field %s failed rule %s", e.Field, e.Rule)
 }
 
-// Go 1.26+: generic, type-safe, no pre-declared target variable
+// Go 1.26+
 if valErr, ok := errors.AsType[*ValidationError](err); ok {
-    slog.WarnContext(ctx, "invalid input", "field", valErr.Field)
+	slog.WarnContext(ctx, "invalid input", "field", valErr.Field)
 }
 
-// Go < 1.26 equivalent
+// Go < 1.26
 var valErr *ValidationError
 if errors.As(err, &valErr) {
-    slog.WarnContext(ctx, "invalid input", "field", valErr.Field)
+	slog.WarnContext(ctx, "invalid input", "field", valErr.Field)
 }
 ```
 
-### 1.3 Combining Errors
-- Use `errors.Join(errs...)` to return several independent failures (e.g. validating many fields, closing several resources). `errors.Is` matches any joined member.
-- Capture `Close()` errors on writable resources, where a failed close can mean data was lost:
+### 1.3 Combining Errors & Writable `Close()`
+Use `errors.Join` for independent failures (e.g., multi-field validation, closing writable files where a failed `Close()` can mean data loss):
 
 ```go
 func writeReport(path string, data []byte) (err error) {
-    f, err := os.Create(path)
-    if err != nil {
-        return fmt.Errorf("create report %s: %w", path, err)
-    }
-    defer func() {
-        // A failed Close on a written file can mean data loss; never drop it.
-        err = errors.Join(err, f.Close())
-    }()
+	f, err := os.Create(path)
+	if err != nil {
+		return fmt.Errorf("create report %s: %w", path, err)
+	}
+	defer func() {
+		err = errors.Join(err, f.Close())
+	}()
 
-    if _, err := f.Write(data); err != nil {
-        return fmt.Errorf("write report %s: %w", path, err)
-    }
-    return nil
+	if _, err := f.Write(data); err != nil {
+		return fmt.Errorf("write report %s: %w", path, err)
+	}
+	return nil
 }
 ```
 
-### 1.4 Production Domain Error Pattern
+### 1.4 Transport-Agnostic Domain Errors
+Keep HTTP/gRPC status codes out of domain errors; map `Code → status` once at the transport boundary:
+
 ```go
-// Package apperrors defines transport-agnostic application error categories.
 package apperrors
 
 import (
@@ -103,7 +83,7 @@ const (
 // Error carries a category, a safe client-facing message, and the wrapped cause.
 type Error struct {
 	Code    Code
-	Message string // Safe to show to clients; never include internal details.
+	Message string // Safe for clients; never include internal details.
 	Err     error  // Internal cause; logged, never returned to clients.
 }
 
@@ -116,12 +96,10 @@ func (e *Error) Error() string {
 
 func (e *Error) Unwrap() error { return e.Err }
 
-// NotFound builds a CodeNotFound error.
 func NotFound(msg string, cause error) *Error {
 	return &Error{Code: CodeNotFound, Message: msg, Err: cause}
 }
 
-// InvalidArg builds a CodeInvalidArg error.
 func InvalidArg(msg string, cause error) *Error {
 	return &Error{Code: CodeInvalidArg, Message: msg, Err: cause}
 }
@@ -134,8 +112,6 @@ func CodeOf(err error) Code {
 	return CodeInternal
 }
 ```
-
-Keep HTTP/gRPC status codes **out** of the domain error. Map `Code → status` once, in the transport layer:
 
 ```go
 // internal/handler/errors.go
@@ -155,53 +131,37 @@ func httpStatus(err error) int {
 }
 ```
 
----
-
 ## 2. Concurrency & Goroutine Safety
 
-### 2.1 Golden Rule: No Orphan Goroutines
-Every `go` statement must have **an owner that waits for it** and **a way to stop it**:
-1. **Stop**: the goroutine exits on `<-ctx.Done()`, on channel close, or because its work is finite.
-2. **Wait**: its owner joins it via `sync.WaitGroup`, `errgroup.Group`, or a done/result channel before returning or shutting down.
-
-A function that starts a goroutine and returns without giving the caller a way to wait for it is a leak, even if the goroutine watches `ctx`.
+### 2.1 No Orphan Goroutines
+Every `go` statement must have:
+1. **A stop signal**: exits on `<-ctx.Done()`, channel close, or finite work.
+2. **An owner that waits**: joined via `sync.WaitGroup`, `errgroup.Group`, or a done channel before returning or shutting down.
 
 ### 2.2 `sync.WaitGroup.Go` (Go 1.25+)
 ```go
-// ✅ Go 1.25+: Add/Done are handled for you; no forgotten Done or misplaced Add
 var wg sync.WaitGroup
 for _, item := range items {
-    wg.Go(func() {
-        process(ctx, item)
-    })
+	wg.Go(func() {
+		process(ctx, item)
+	})
 }
 wg.Wait()
-
-// ❌ Outdated pattern (still correct, but error-prone and verbose)
-for _, item := range items {
-    wg.Add(1)
-    go func() {
-        defer wg.Done()
-        process(ctx, item)
-    }()
-}
 ```
+*(On Go < 1.25, pair `wg.Add(1)` before `go func()` with `defer wg.Done()` inside.)*
 
-### 2.3 Parallel Work with `errgroup` (Errors + Cancellation + Bounded Concurrency)
-Use `golang.org/x/sync/errgroup` whenever tasks can fail. Use **`SetLimit`** whenever the number of tasks depends on input size, so a 10,000-item batch doesn't open 10,000 connections.
+### 2.3 Bounded Parallelism with `errgroup`
+Use `golang.org/x/sync/errgroup` whenever parallel tasks can fail, and **`SetLimit`** whenever task count scales with input size:
 
 ```go
 func (s *AggregatorService) FetchDashboard(ctx context.Context, userID string) (*Dashboard, error) {
-	// The derived ctx is canceled as soon as any task returns an error.
 	g, ctx := errgroup.WithContext(ctx)
-
 	var (
 		profile *Profile
 		orders  []*Order
 	)
 
-	// Each goroutine writes a distinct variable, and g.Wait() establishes
-	// happens-before, so no mutex is needed.
+	// Disjoint writes synchronized by g.Wait() happens-before; no mutex needed.
 	g.Go(func() error {
 		p, err := s.users.GetProfile(ctx, userID)
 		if err != nil {
@@ -210,7 +170,6 @@ func (s *AggregatorService) FetchDashboard(ctx context.Context, userID string) (
 		profile = p
 		return nil
 	})
-
 	g.Go(func() error {
 		o, err := s.orders.ListOrders(ctx, userID)
 		if err != nil {
@@ -219,17 +178,15 @@ func (s *AggregatorService) FetchDashboard(ctx context.Context, userID string) (
 		orders = o
 		return nil
 	})
-
 	if err := g.Wait(); err != nil {
 		return nil, err
 	}
 	return &Dashboard{Profile: profile, Orders: orders}, nil
 }
 
-// Bounded fan-out over input of arbitrary size, writing results by index (no lock needed).
 func (s *Service) EnrichAll(ctx context.Context, ids []string) ([]*Item, error) {
 	g, ctx := errgroup.WithContext(ctx)
-	g.SetLimit(8) // Caps concurrent downstream calls; tune to the dependency's capacity.
+	g.SetLimit(8) // Cap concurrent downstream calls.
 
 	results := make([]*Item, len(ids))
 	for i, id := range ids {
@@ -249,14 +206,10 @@ func (s *Service) EnrichAll(ctx context.Context, ids []string) ([]*Item, error) 
 }
 ```
 
-### 2.4 Long-Running Workers: Owned Lifecycle + Per-Job Panic Recovery
-- Recover **per job**, not per goroutine. A goroutine-level `recover` kills the worker for good after the first panic and leaves the queue undrained.
-- The caller must be able to wait for workers to stop (e.g. during graceful shutdown).
+### 2.4 Long-Running Workers: Per-Job Panic Isolation
+Recover **per job**, not per goroutine—a goroutine-level `recover` permanently kills that worker after one panic:
 
 ```go
-// RunWorkers processes jobs with n workers until ctx is canceled or jobs is closed.
-// It blocks until every worker has exited, so callers can run it under an errgroup
-// or a WaitGroup in main and get clean shutdown.
 func RunWorkers(ctx context.Context, n int, jobs <-chan Job) {
 	var wg sync.WaitGroup
 	for range n {
@@ -277,8 +230,6 @@ func RunWorkers(ctx context.Context, n int, jobs <-chan Job) {
 	wg.Wait()
 }
 
-// processSafely isolates a single job so one bad record can't crash the process
-// or stop the worker.
 func processSafely(ctx context.Context, job Job) {
 	defer func() {
 		if r := recover(); r != nil {
@@ -295,20 +246,16 @@ func processSafely(ctx context.Context, job Job) {
 }
 ```
 
-> [!NOTE]
-> `net/http` already recovers panics in handlers. Don't add recovery middleware just to keep the server alive. Add it only to turn panics into structured logs or 500 responses.
+*(Note: `net/http` already recovers handler panics; add recovery middleware only for structured logging or custom 500 responses.)*
 
-### 2.5 Channel Ownership Rules
-1. **The sender owns closing**: only the (single) sending side closes a channel, and only when no more sends can happen. With multiple senders, close after `wg.Wait()` in a dedicated goroutine.
-2. **Receivers never close channels**. Sending on a closed channel panics.
-3. Use `chan struct{}` for pure signals. Use typed channels for payloads.
-4. Every blocking send/receive in a goroutine must also `select` on `ctx.Done()`, or the goroutine leaks when the other side gives up.
-5. Default to unbuffered channels. A buffer size needs a documented reason (e.g. absorbing bursts), not "for performance".
+### 2.5 Channel Ownership
+1. **Sender closes**: only the single sender closes a channel (with multiple senders, close after `wg.Wait()`). Receivers never close.
+2. Use `chan struct{}` for pure signals.
+3. Guard blocking sends/receives in goroutines with `select` on `ctx.Done()`.
+4. Default to unbuffered channels; document the reason for any buffer size.
 
 ### 2.6 Shared State
-- Protect shared mutable state with `sync.Mutex`/`sync.RWMutex` held for the shortest critical section. Never copy a struct that contains a mutex (`go vet` copylocks). Pass it by pointer.
-- Use `sync/atomic` typed values (`atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`) for simple counters and flags.
-- Use `sync.OnceValue` / `sync.OnceValues` (Go 1.21+) for lazy initialization instead of `sync.Once` plus a package variable.
-- Use `context.AfterFunc` (Go 1.21+) to run cleanup when a context is canceled, without dedicating a goroutine to wait.
-- Use `context.WithoutCancel(ctx)` (Go 1.21+) for work that must outlive the request (e.g. audit writes after the response) while keeping its values (trace IDs).
-- Always run `go test -race` in CI. A race report is a bug, never a flaky test.
+- Keep `sync.Mutex` / `sync.RWMutex` critical sections short; pass structs containing mutexes by pointer (`go vet` copylocks).
+- Use typed atomics (`atomic.Int64`, `atomic.Bool`, `atomic.Pointer[T]`) for simple counters/flags.
+- See [modern_go.md](./modern_go.md) for `sync.OnceValue`, `context.AfterFunc`, and `context.WithoutCancel`.
+- Treat any `go test -race` report as a real bug, never a flake.

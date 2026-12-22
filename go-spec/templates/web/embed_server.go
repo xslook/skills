@@ -382,7 +382,9 @@ func run() error {
 
 	select {
 	case err := <-errCh:
-		return fmt.Errorf("listen and serve: %w", err)
+		if err != nil {
+			return fmt.Errorf("listen and serve: %w", err)
+		}
 	case <-ctx.Done():
 	}
 
@@ -392,7 +394,7 @@ func run() error {
 	if err := httpServer.Shutdown(shutdownCtx); err != nil {
 		return fmt.Errorf("graceful shutdown: %w", err)
 	}
-	serverWg.Wait() // Guarantees ListenAndServe goroutine has cleanly terminated (rule 4).
+	serverWg.Wait() // Ensure ListenAndServe goroutine has cleanly terminated.
 	slog.InfoContext(ctx, "web server exited cleanly")
 	return nil
 }
