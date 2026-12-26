@@ -10,6 +10,8 @@ The system employs 10 core interaction principles: 4 foundational structural pri
 Map logical relationships to spatial distance:
 - **Element-to-Label Gap**: Keep tightly coupled elements close (`4px` to `8px`).
 - **Field-to-Field Gap**: Separate independent fields with standard spacing (`16px` to `24px`).
+- **Heading Proximity**: Place headings closer to the content they introduce than to the preceding block (`20px–24px` above, `4px–8px` below).
+- **Spacing Over Dividers**: Prefer whitespace grouping (`4px` intra-group, `24px` inter-group) over inserting horizontal dividers after every row in settings panels and stacked lists.
 - **Section Gap**: Separate distinct logical sections with larger spacing (`32px` to `48px`).
 
 ### 2. Alignment
@@ -21,7 +23,7 @@ Create clean reading lines and visual anchors:
 ### 3. Contrast
 Create distinct visual hierarchy between different elements:
 - **Primary vs. Secondary**: Highlight one primary action with solid fill; render secondary actions in outline or text.
-- **Clear Differences**: Avoid subtle, ambiguous variations (e.g., 13px vs. 14px font, or `#666` vs. `#777`). Jump across scale steps when contrasting elements.
+- **Clear Differences**: Avoid relying on a bare `1px` font-size difference alone (or `#666` vs. `#777`) to separate competing hierarchy levels. Jump across scale steps when contrasting primary vs. secondary roles, or pair fine small-end dense UI sizes (`11px`/`12px`/`13px`/`14px`) with weight, muted color, or spacing.
 
 ### 4. Repetition
 Standardize repeating patterns across screens:

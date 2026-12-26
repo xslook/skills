@@ -64,7 +64,7 @@ Dashboards serve different operator profiles. Use the 3 standard density tiers (
 /* Apply compact density to a specific dashboard panel or data grid */
 .dashboard-density-compact {
   --control-height: var(--control-height-sm); /* 32px */
-  --font-size-sm: 13px;
+  --font-size-sm: var(--font-size-compact); /* 13px */
   --table-row-height: 36px;
   --card-padding: 12px 16px;
 }

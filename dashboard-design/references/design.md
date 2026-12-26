@@ -91,14 +91,30 @@ tokens:
     font-sans: "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans', sans-serif"
     font-mono: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace"
     scale:
-      xs: { fontSize: 12px, lineHeight: 20px, role: 'Captions, badges, helper hints, timestamps' }
-      sm: { fontSize: 14px, lineHeight: 22px, role: 'Base body text, form controls, buttons, table cells' }
-      base: { fontSize: 16px, lineHeight: 24px, role: 'Sub-card titles (H4), large inputs, highlighted body' }
-      lg: { fontSize: 18px, lineHeight: 26px, role: 'Dialog titles, section leads' }
-      xl: { fontSize: 20px, lineHeight: 28px, role: 'Card titles (H3), drawer headers' }
-      2xl: { fontSize: 24px, lineHeight: 32px, role: 'Section headers (H2), KPI card metrics' }
+      2xs: { fontSize: 11px, lineHeight: 15px, role: 'Uppercase micro labels, kbd hints, group kickers' }
+      xs: { fontSize: 12px, lineHeight: 18px, role: 'Captions, badges, helper hints, timestamps' }
+      compact: { fontSize: 13px, lineHeight: 18px, role: 'Compact-density cells, dense toolbars, inline monospace' }
+      sm: { fontSize: 14px, lineHeight: 21px, role: 'Base body text, form controls, buttons, table cells' }
+      base: { fontSize: 16px, lineHeight: 24px, role: 'Dashboard titles, sub-card titles, large inputs' }
+      lg: { fontSize: 18px, lineHeight: 23px, role: 'Dialog titles, section leads' }
+      xl: { fontSize: 20px, lineHeight: 25px, role: 'Card titles (H3), drawer headers' }
+      2xl: { fontSize: 24px, lineHeight: 30px, role: 'Section headers (H2), KPI card metrics' }
       3xl: { fontSize: 30px, lineHeight: 38px, role: 'Page top titles (H1)' }
-      4xl: { fontSize: 36px, lineHeight: 44px, role: 'Hero display counters' }
+      4xl: { fontSize: 36px, lineHeight: 40px, role: 'Hero display counters' }
+    lineHeights:
+      display: 1.1
+      tight: 1.25
+      snug: 1.35
+      normal: 1.5
+      relaxed: 1.625
+    tracking:
+      tight: '-0.025em'
+      snug: '-0.015em'
+      normal: '0em'
+      caps: '0.08em'
+    measure:
+      narrow: '45ch'
+      prose: '65ch'
 
   radii:
     none: 0px

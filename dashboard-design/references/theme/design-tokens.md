@@ -89,3 +89,9 @@ The design system structures styling variables across a 4-tier cascade, decoupli
 - `--radius-lg`: `12px` (Cards, modal dialogs, inset dashboard canvas)
 - `--radius-xl`: `16px` (Feature highlight containers, onboarding banners)
 - `--radius-full`: `9999px` (Capsule badges, segmented pills, circular avatars)
+
+### Typography Scale, Tracking & Measure
+- **Small-End Dense Scale**: `--font-size-2xs` (`11px`), `--font-size-xs` (`12px`), `--font-size-compact` (`13px`), `--font-size-sm` (`14px` default base) through `--font-size-4xl` (`36px`).
+- **Unitless Line Heights**: `--line-height-display` (`1.1`), `--line-height-tight` (`1.25`), `--line-height-snug` (`1.35`), `--line-height-normal` (`1.5`), `--line-height-relaxed` (`1.625`).
+- **Tracking Tokens**: `--tracking-tight` (`-0.025em`), `--tracking-snug` (`-0.015em`), `--tracking-normal` (`0em`), `--tracking-caps` (`0.08em`).
+- **Reading Measure**: `--measure-narrow` (`45ch`), `--measure-prose` (`65ch`).

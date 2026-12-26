@@ -66,6 +66,7 @@ Divider Structural Hierarchy:
 
 ### Rules & Pitfalls
 - ✅ **Do**: Align all container gaps and paddings strictly to the `4px`/`8px` spatial grid (`8px`, `12px`, `16px`, `24px`, `32px`).
+- ✅ **Do**: Prefer proximity spacing (`4px` within a group, `24px` between groups) over inserting horizontal dividers after every row in settings panels or stacked lists.
 - ✅ **Do**: Use `.sidebar-wrapper` + `.sidebar-inset` for modern collapsible workspace shells.
 - ❌ **Don't**: Hardcode fixed pixel widths on fluid grid columns or let single-column forms stretch across `1920px` viewports.
 

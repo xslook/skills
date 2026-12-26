@@ -18,6 +18,7 @@ A zero-dependency, shadcn/ui-inspired design system and component specification 
 ## Key Rules & Pre-Delivery Checks
 
 - **System fonts only**: Use `--font-sans` and `--font-mono`; no Google Fonts, Adobe Fonts, or external font CDNs.
+- **Typography & hierarchy**: Use the dense small-end scale (`11px`–`14px`), size-tuned line heights and tracking (never pair `line-height: 1` with `overflow: hidden`), proximity spacing over repetitive row dividers (more space above headings than below), `45ch`–`65ch` prose measure with `text-wrap: balance`/`pretty` (no `text-align: justify`), and optically scaled inline monospace (`~0.9em`, `.code-inline`).
 - **Vanilla CSS & semantic tokens**: No Tailwind, Bootstrap, or external CSS frameworks. Use `var(--*)` tokens rather than raw hex/RGB literals in component CSS or markup.
 - **Grid & control heights**: Align spacing to the 4px/8px scale (`--spacing-1`..`--spacing-12`) and use standard control heights (`24px`, `32px`, `36px`, `40px`).
 - **Dark mode elevation**: Use lighter surfaces (`--surface-0` canvas `#09090b` → `--surface-4` modal `#2a2a30`) rather than shadows alone, meeting WCAG 2.1 contrast (`4.5:1` text, `3:1` UI borders/large text).
