@@ -2,7 +2,7 @@
 name: dashboard-design
 description: >-
   Zero-dependency vanilla CSS/JS dashboard design system (shadcn/ui style) with semantic tokens, dark mode, 24-column layouts, and 72 UI component specs.
-  Use when designing, refactoring, or auditing dashboards, admin consoles, or data-dense web UIs; for Go/Rust server-rendered kits use web-dashboard. Not for marketing pages.
+  Use when building, refactoring, or auditing dashboards with the vanilla CSS/JS component kit; for generic cross-platform UI design principles use ui-design, and for Go/Rust server-rendered kits use web-dashboard. Not for marketing pages.
 ---
 
 # Dashboard Design System
